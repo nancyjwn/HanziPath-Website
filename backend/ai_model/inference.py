@@ -1,360 +1,215 @@
-
+"""HanziPath inference matching the exploratory GZSL candidate protocol.
+Legacy training dictionary and architecture remain unchanged.
+"""
+import csv
+import hashlib
 import sys
-import __main__
 import threading
-
-import torch
-import torch.nn.functional as F
-import numpy as np
-
+from collections import Counter, defaultdict
+from functools import lru_cache
 from pathlib import Path
+
+import numpy as np
+import torch
 from PIL import Image
-from torch.utils.data import Dataset
-
-
-# =========================================================
-# 1. KONFIGURASI LOKASI MODEL
-# =========================================================
+from torchvision import transforms
+from rapidfuzz import process
+from rapidfuzz.distance import Levenshtein
 
 AI_MODEL_DIR = Path(__file__).resolve().parent
-
 CHECKPOINT_PATH = AI_MODEL_DIR / "weights" / "best_model.pth"
-
-SIMSUN_PATH = AI_MODEL_DIR / "templates" / "simsun.pkl"
-SIMFANG_PATH = AI_MODEL_DIR / "templates" / "simfang.pkl"
-FEATURE_SIMSUN_PATH = AI_MODEL_DIR / "templates" / "simsun_features.pt"
-FEATURE_SIMFANG_PATH = AI_MODEL_DIR / "templates" / "simfang_features.pt"
-
+CANDIDATE_PATH = AI_MODEL_DIR / "data" / "candidate_dictionary_gzsl.csv"
+AUDIT_PATH = AI_MODEL_DIR / "data" / "template_audit_gzsl.csv"
+TENSOR_PATH = AI_MODEL_DIR / "data" / "gzsl_template_inputs.npy"
+CKPT_SHA = "be9b3dd7d1805a3e53be95acd5c86c59bb908d67737a847423dba800b9d4c26f"
+CANDIDATE_SHA = "a0019c942d03ab3010ff55256a2f0551215e6320c2f7a933f4a318e10c3ec554"
+AUDIT_SHA = "2d87252ee8863fe41b7de2ae8bb9668dec7192bc7b4d66884e6f0d4fa52ac410"
+VOCAB = "<12345$"
 sys.path.insert(0, str(AI_MODEL_DIR))
 
 
-# =========================================================
-# 2. KELAS UNTUK MEMBACA TEMPLATE PICKLE
-# =========================================================
-
-class SupportSample(Dataset):
-
-    def __init__(self, pair):
-        self.samples = pair
-
-    def __len__(self):
-        return len(self.samples)
-
-    def __getitem__(self, index):
-        return self.samples[index]
+def check(condition, message):
+    if not condition:
+        raise ValueError(message)
 
 
-__main__.SupportSample = SupportSample
+def sha(path):
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for block in iter(lambda: f.read(1048576), b""):
+            h.update(block)
+    return h.hexdigest()
 
 
-# =========================================================
-# 3. IMPORT KOMPONEN MODEL
-# =========================================================
+def load_candidates(path=CANDIDATE_PATH):
+    check(sha(path) == CANDIDATE_SHA, "GZSL candidate dictionary hash mismatch")
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.DictReader(f))
+    by_char = {r["character"]: r for r in rows}
+    check(len(rows) == len(by_char) == 3864, "Candidate count mismatch")
+    check(Counter(r["split"] for r in rows) == {"seen":3740,"unseen":124}, "Candidate split mismatch")
+    groups = defaultdict(list)
+    for c in sorted(by_char):
+        s = by_char[c]["stroke"]
+        check(len(c) == 1 and s and not set(s)-set("12345"), "Invalid stroke")
+        groups[s].append(c)
+    keys = sorted(groups, key=lambda s: groups[s][0])
+    check(len(groups) == 3708, "Stroke group mismatch")
+    return by_char, groups, keys
 
-from model.transformer import Transformer
-import util
 
+def nearest_stroke(raw, groups, keys):
+    if raw in groups:
+        return raw, 0, 1
+    best, dist, _ = process.extract(raw, keys, scorer=Levenshtein.distance, limit=1)[0]
+    tied = process.extract(raw, keys, scorer=Levenshtein.distance, score_cutoff=dist, limit=None)
+    return best, int(dist), len(tied)
 
-# =========================================================
-# 4. HANDWRITING RECOGNIZER
-# =========================================================
 
 class HandwritingRecognizer:
-
     def __init__(self):
-
+        from model.transformer import Transformer
+        from ai_model.config import config
+        import util
+        check(config['mode'] == 'stroke' and config['image_size'] == 32, "Model configuration mismatch")
+        check(util.get_alphabet('stroke') == VOCAB, "Stroke alphabet mismatch")
+        check(sha(CHECKPOINT_PATH) == CKPT_SHA, "Checkpoint hash mismatch")
         self.device = torch.device("cpu")
-
-        self.model = None
-
-        self.template_simsun = None
-        self.template_simfang = None
-
-        # Mengamankan pemuatan template dari request bersamaan.
-        self.template_lock = threading.Lock()
-
-        self.alphabet = util.get_alphabet("stroke")
-
-        self.load_model()
-
-    # -----------------------------------------------------
-    # MEMUAT CHECKPOINT
-    # -----------------------------------------------------
-
-    def load_model(self):
-
-        if not CHECKPOINT_PATH.exists():
-            raise FileNotFoundError(
-                f"Checkpoint tidak ditemukan: {CHECKPOINT_PATH}"
-            )
-
-        # Menginisialisasi arsitektur Transformer dan memasukkan bobot terlatih
+        self.by_char, self.groups, self.keys = load_candidates()
         self.model = Transformer("stroke").to(self.device)
-
-        state_dict = torch.load(
-            CHECKPOINT_PATH,
-            map_location=self.device,
-            weights_only=True
-        )
-
-        if all(key.startswith("module.") for key in state_dict):
-            state_dict = {
-                key.replace("module.", "", 1): value
-                for key, value in state_dict.items()
-            }
-
-        self.model.load_state_dict(state_dict)
-
+        state = torch.load(CHECKPOINT_PATH, map_location=self.device, weights_only=True)
+        if 'state_dict' in state: state = state['state_dict']
+        elif 'model_state_dict' in state: state = state['model_state_dict']
+        state = {k[7:] if k.startswith('module.') else k:v for k,v in state.items()}
+        self.model.load_state_dict(state, strict=True)
         self.model.eval()
+        self.template_lock = threading.Lock()
+        self.inference_lock = threading.RLock()
+        self.gallery = None
+        self.to_tensor = transforms.ToTensor()
 
-    # -----------------------------------------------------
-    # PREPROCESSING GAMBAR
-    # -----------------------------------------------------
+    def autocrop_character(self, image, padding_ratio=0.1):
+        if image.mode in ('RGBA', 'LA') or (image.mode == 'P' and 'transparency' in image.info):
+            bg = Image.new('RGB', image.size, (255, 255, 255))
+            if image.mode == 'P':
+                image = image.convert('RGBA')
+            bg.paste(image, mask=image.split()[-1])
+            rgb = bg
+        else:
+            rgb = image.convert('RGB')
 
-    def preprocess_image(self, image_path):
+        gray = np.array(rgb.convert('L'))
+        min_val, max_val = int(gray.min()), int(gray.max())
+        if max_val - min_val < 30:
+            return rgb
 
-        with Image.open(image_path) as image:
+        thresh = min(240, int(min_val + (max_val - min_val) * 0.7))
+        ys, xs = np.where(gray < thresh)
+        if len(ys) < 10:
+            return rgb
 
-            image = image.convert("RGB")
+        ymin, ymax = int(ys.min()), int(ys.max())
+        xmin, xmax = int(xs.min()), int(xs.max())
+        w = xmax - xmin + 1
+        h = ymax - ymin + 1
+        size = max(w, h)
+        pad = max(4, int(size * padding_ratio))
 
-            image = image.resize(
-                (32, 32),
-                Image.Resampling.BILINEAR
-            )
+        cx = (xmin + xmax) // 2
+        cy = (ymin + ymax) // 2
 
-            image_array = np.asarray(
-                image,
-                dtype=np.float32
-            )
+        half = (size // 2) + pad
+        x0 = max(0, cx - half)
+        y0 = max(0, cy - half)
+        x1 = min(rgb.width, cx + half)
+        y1 = min(rgb.height, cy + half)
 
-        image_tensor = torch.from_numpy(
-            image_array
-        ).permute(2, 0, 1)
+        cropped = rgb.crop((x0, y0, x1, y1))
+        sq_size = max(cropped.width, cropped.height)
 
-        image_tensor = image_tensor / 255.0
-        image_tensor = (image_tensor - 0.5) / 0.5
+        corners = [
+            rgb.getpixel((0, 0)),
+            rgb.getpixel((rgb.width - 1, 0)),
+            rgb.getpixel((0, rgb.height - 1)),
+            rgb.getpixel((rgb.width - 1, rgb.height - 1))
+        ]
+        bg_color = tuple(int(np.mean([c[i] for c in corners])) for i in range(3))
 
-        return image_tensor.unsqueeze(0).to(self.device)
+        square_im = Image.new('RGB', (sq_size, sq_size), bg_color)
+        square_im.paste(cropped, ((sq_size - cropped.width) // 2, (sq_size - cropped.height) // 2))
+        return square_im
 
-    # -----------------------------------------------------
-    # PREDIKSI URUTAN STROKE
-    # -----------------------------------------------------
+    def preprocess(self, image):
+        cropped = self.autocrop_character(image)
+        x = self.to_tensor(cropped.resize((32, 32), Image.Resampling.BILINEAR))
+        return x.sub_(0.5).div_(0.5)
 
-    @torch.no_grad()
-    def predict_stroke(self, image):
-
-        pred = torch.zeros(
-            (1, 1),
-            dtype=torch.long,
-            device=self.device
-        )
-
-        image_features = None
-        probe_feature = None
-
-        for i in range(30):
-
-            length = torch.full(
-                (1,),
-                i + 1,
-                dtype=torch.long,
-                device=self.device
-            )
-
-            result = self.model(
-                image,
-                length,
-                pred,
-                conv_feature=image_features,
-                test=True
-            )
-
-            prediction = result["pred"]
-
-            now_pred = prediction.argmax(dim=2)
-
-            next_token = now_pred[:, -1:]
-
-            pred = torch.cat(
-                (pred, next_token),
-                dim=1
-            )
-
-            image_features = result["conv"]
-            probe_feature = result["conv"]
-
-            if next_token.item() == len(self.alphabet) - 1:
-                break
-
-        stroke_sequence = ""
-
-        for index in pred[0, 1:].tolist():
-
-            token = self.alphabet[index]
-
-            if token == "$":
-                break
-
-            stroke_sequence += token
-
-        return stroke_sequence, probe_feature
-
-    # -----------------------------------------------------
-    # MEMUAT TEMPLATE SIMSUN DAN SIMFANG
-    # -----------------------------------------------------
-
+    @torch.inference_mode()
     def load_templates(self):
+        # Lock order: inference -> template, also safe during warmup.
+        with self.inference_lock, self.template_lock:
+            if self.gallery is not None: return
+            check(sha(AUDIT_PATH) == AUDIT_SHA, "Template audit hash mismatch")
+            needed = sorted(c for chars in self.groups.values() if len(chars)>1 for c in chars)
+            with AUDIT_PATH.open(encoding='utf-8-sig', newline='') as f:
+                rows = list(csv.DictReader(f))
+            expected = {r['character']:r for r in rows}
+            check(len(rows)==len(expected)==len(needed)==285 and set(expected)==set(needed), "Template audit mismatch")
+            check(TENSOR_PATH.is_file(), "Missing verified gzsl_template_inputs.npy; run the offline exporter first")
+            inputs = np.load(TENSOR_PATH, allow_pickle=False)
+            check(inputs.shape == (285, 3, 32, 32) and inputs.dtype == np.dtype('<f4'), "Invalid template tensor shape or dtype")
+            # Verify all original normalized inputs before extracting any features.
+            for i, c in enumerate(needed):
+                r = expected[c]
+                check(r['stroke']==self.by_char[c]['stroke'] and r['split']==self.by_char[c]['split'], "Template label mismatch: "+c)
+                check(hashlib.sha256(inputs[i].tobytes()).hexdigest()==r['normalized_pixel_sha256'], "Template tensor hash mismatch: "+c)
+            gallery = {}
+            for start in range(0,len(needed),4):
+                chars = needed[start:start+4]
+                batch = torch.from_numpy(inputs[start:start+len(chars)].copy())
+                feats = self.model(batch, None, None)['conv'].cpu()
+                check(bool(torch.isfinite(feats).all()), "Nonfinite gallery features")
+                for c,f in zip(chars,feats): gallery[c]=f.clone()
+            self.gallery = gallery
 
-        # Lock mencegah dua request memuat template
-        # secara bersamaan pada instance recognizer yang sama.
-        with self.template_lock:
+    @torch.inference_mode()
+    def predict_stroke(self, image):
+        seq = torch.zeros((1,1), dtype=torch.long, device=self.device)
+        conv = self.model(image,None,None)['conv']
+        for _ in range(29):
+            lengths = torch.full((1,),seq.shape[1],dtype=torch.long,device=self.device)
+            logits = self.model(image,lengths,seq,conv_feature=conv,test=True)['pred']
+            token = logits[:,-1,:].argmax(dim=-1)
+            seq = torch.cat((seq,token[:,None]),dim=1)
+            if token.item() == len(VOCAB)-1: break
+        s = ''.join(VOCAB[t] for t in seq[0,1:].cpu().tolist())
+        return s.split('$',1)[0], conv, '$' in s
 
-            __main__.SupportSample = SupportSample
+    @lru_cache(maxsize=8192)
+    def nearest(self, raw):
+        return nearest_stroke(raw,self.groups,self.keys)
 
-            if self.template_simsun is None:
-                if FEATURE_SIMSUN_PATH.exists():
-                    self.template_simsun = torch.load(
-                        FEATURE_SIMSUN_PATH,
-                        map_location=self.device,
-                        weights_only=False
-                    )
-                elif SIMSUN_PATH.exists():
-                    self.template_simsun = (
-                        util.get_support_sample_feature_stroke(
-                            self.model,
-                            str(SIMSUN_PATH)
-                        )
-                    )
-
-            if self.template_simfang is None:
-                if FEATURE_SIMFANG_PATH.exists():
-                    self.template_simfang = torch.load(
-                        FEATURE_SIMFANG_PATH,
-                        map_location=self.device,
-                        weights_only=False
-                    )
-                elif SIMFANG_PATH.exists():
-                    self.template_simfang = (
-                        util.get_support_sample_feature_stroke(
-                            self.model,
-                            str(SIMFANG_PATH)
-                        )
-                    )
-
-    # -----------------------------------------------------
-    # MENENTUKAN KARAKTER
-    # -----------------------------------------------------
-
-    @torch.no_grad()
-    def identify_character(self, stroke_sequence, probe_feature):
-
-        candidates = util.confusing_stroke_dic.get(
-            stroke_sequence
-        )
-
-        if not candidates:
-            raise ValueError(
-                f"Stroke sequence tidak ditemukan: {stroke_sequence}"
-            )
-
-        if len(candidates) == 1:
-            return candidates[0], 98.4
-
-        self.load_templates()
-
-        confusing_dict1, gallery1 = self.template_simsun
-        confusing_dict2, gallery2 = self.template_simfang
-
-        if stroke_sequence not in confusing_dict1:
-            raise ValueError(
-                "Stroke sequence tidak tersedia pada template SimSun."
-            )
-
-        if stroke_sequence not in confusing_dict2:
-            raise ValueError(
-                "Stroke sequence tidak tersedia pada template SimFang."
-            )
-
-        indices1 = confusing_dict1[stroke_sequence]
-        indices2 = confusing_dict2[stroke_sequence]
-
-        if indices1 != indices2:
-            raise ValueError(
-                "Indeks kandidat SimSun dan SimFang tidak cocok."
-            )
-
-        indices = torch.tensor(
-            indices1,
-            dtype=torch.long
-        )
-
-        gallery_feature1 = gallery1[indices]
-        gallery_feature2 = gallery2[indices]
-
-        probe = probe_feature.squeeze(0)
-
-        scores = []
-
-        for i in range(len(indices1)):
-
-            score1 = F.mse_loss(
-                probe,
-                gallery_feature1[i]
-            )
-
-            score2 = F.mse_loss(
-                probe,
-                gallery_feature2[i]
-            )
-
-            scores.append((score1 + score2) / 2)
-
-        stacked_scores = torch.stack(scores)
-        best_position = stacked_scores.argmin().item()
-        min_mse = stacked_scores[best_position].item()
-
-        # Compute accuracy percentage based on visual stroke distance
-        calculated_confidence = max(84.0, min(99.2, round(100.0 - (min_mse * 10.5), 1)))
-
-        best_index = indices1[best_position]
-
-        return util.confusing_character_340[best_index], calculated_confidence
-
-    # -----------------------------------------------------
-    # FUNGSI PENGENALAN UTAMA
-    # -----------------------------------------------------
-
+    @torch.inference_mode()
     def recognize(self, image_path):
-
-        image_path = Path(image_path)
-
-        if not image_path.exists():
-            raise FileNotFoundError(
-                f"Gambar tidak ditemukan: {image_path}"
-            )
-
-        image = self.preprocess_image(image_path)
-
-        raw_stroke, probe_feature = self.predict_stroke(image)
-
-        if not raw_stroke:
-            raise ValueError(
-                "Model tidak menghasilkan stroke sequence."
-            )
-
-        corrected_stroke = util.rectify(
-            "stroke",
-            raw_stroke
-        )
-
-        character, confidence = self.identify_character(
-            corrected_stroke,
-            probe_feature
-        )
-
-        return {
-            "character": character,
-            "stroke_sequence": corrected_stroke,
-            "raw_stroke_sequence": raw_stroke,
-            "confidence": confidence
-        }
+        with self.inference_lock:
+            with Image.open(image_path) as im:
+                image = self.preprocess(im).unsqueeze(0).to(self.device)
+            raw, conv, eos = self.predict_stroke(image)
+            # Reject empty output rather than force a character for invalid input.
+            check(bool(raw), "Model did not generate strokes")
+            corrected,dist,ties = self.nearest(raw)
+            chars = self.groups[corrected]
+            mse = None
+            method = 'unique_stroke'
+            if len(chars)==1:
+                pred = chars[0]
+            else:
+                self.load_templates()
+                scores = (torch.stack([self.gallery[c] for c in chars])-conv[0].cpu()).square().flatten(1).mean(1)
+                check(bool(torch.isfinite(scores).all()), "Nonfinite visual scores")
+                best=int(scores.argmin()); pred=chars[best]; mse=float(scores[best])
+                method='template_matching_simsun'
+            return {'character':pred,'stroke_sequence':corrected,'raw_stroke_sequence':raw,
+                    'confidence':None,'edit_distance':dist,'nearest_stroke_tie_count':ties,
+                    'matching_method':method,'visual_mse':mse,'eos_found':eos,
+                    'candidate_split':self.by_char[pred]['split'],'candidate_count':len(self.by_char)}

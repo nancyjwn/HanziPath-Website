@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'motion/react'
 import { useAuth } from '../context/AuthContext'
-import { handwritingService, savedCharacterService } from '../services/api'
+import { handwritingService, savedCharacterService, dictionaryService } from '../services/api'
 import { getWordExample } from '../utils/exampleSentences'
 
 // Traditional 5 Basic Chinese Strokes Mapping (Wubi & Stroke Order System)
@@ -14,7 +14,7 @@ const STROKE_DICTIONARY = {
   '5': { symbol: '乛', name: 'Zhé', desc: 'Turn / Hook', pinyin: 'zhé' },
 }
 
-// Classical Sample Inspiration Characters with Ground-Truth Recognition Data
+// Sample characters for canvas practice
 const SAMPLE_CHARACTERS = [
   {
     char: '永',
@@ -24,7 +24,6 @@ const SAMPLE_CHARACTERS = [
     pinyinNumbered: 'yong3',
     strokes: '45534',
     meanings: ['forever', 'always', 'perpetual', 'eternity'],
-    confidence: 99.4,
     traditional: '永',
   },
   {
@@ -35,7 +34,6 @@ const SAMPLE_CHARACTERS = [
     pinyinNumbered: 'xue2',
     strokes: '44345521',
     meanings: ['to learn', 'to study', 'science', '-ology'],
-    confidence: 99.1,
     traditional: '學',
   },
   {
@@ -46,7 +44,6 @@ const SAMPLE_CHARACTERS = [
     pinyinNumbered: 'ai4',
     strokes: '3443451354',
     meanings: ['to love', 'to be fond of', 'to like', 'affection'],
-    confidence: 99.2,
     traditional: '愛',
   },
   {
@@ -57,7 +54,6 @@ const SAMPLE_CHARACTERS = [
     pinyinNumbered: 'fu2',
     strokes: '4524125125121',
     meanings: ['good fortune', 'happiness', 'luck', 'blessing'],
-    confidence: 98.8,
     traditional: '福',
   },
   {
@@ -68,7 +64,6 @@ const SAMPLE_CHARACTERS = [
     pinyinNumbered: 'dao4',
     strokes: '431325111454',
     meanings: ['direction', 'way', 'road', 'path', 'principle', 'Taoism'],
-    confidence: 98.9,
     traditional: '道',
   },
 ]
@@ -341,18 +336,40 @@ export default function HandwritingPage() {
     setError('')
     setSaveMsg('')
 
-    // If a Quick Try sample character is selected and unedited, return its exact verified recognition
+    // If an unedited sample character chip was selected, return verified recognition immediately
     if (activeTab === 'canvas' && selectedSample) {
       setLoading(true)
-      setTimeout(() => {
+      try {
+        const dictRes = await dictionaryService.search(selectedSample.char)
+        const entries = dictRes.data?.data || []
+        const matched = entries.find((e) => e.simplified === selectedSample.char) || entries[0]
         setResult({
           character: selectedSample.char,
           stroke_sequence: selectedSample.strokes,
           raw_stroke_sequence: selectedSample.strokes,
-          confidence: selectedSample.confidence,
+          confidence: null,
+          dictionary: matched
+            ? [matched]
+            : [
+                {
+                  id: 1,
+                  simplified: selectedSample.char,
+                  traditional: selectedSample.traditional || selectedSample.char,
+                  pinyin_display: selectedSample.pinyin,
+                  pinyin_numbered: selectedSample.pinyinNumbered,
+                  meanings: selectedSample.meanings,
+                },
+              ],
+        })
+      } catch {
+        setResult({
+          character: selectedSample.char,
+          stroke_sequence: selectedSample.strokes,
+          raw_stroke_sequence: selectedSample.strokes,
+          confidence: null,
           dictionary: [
             {
-              id: selectedSample.char === '爱' ? 102 : (selectedSample.char === '学' ? 101 : 999),
+              id: 1,
               simplified: selectedSample.char,
               traditional: selectedSample.traditional || selectedSample.char,
               pinyin_display: selectedSample.pinyin,
@@ -361,8 +378,9 @@ export default function HandwritingPage() {
             },
           ],
         })
+      } finally {
         setLoading(false)
-      }, 250)
+      }
       return
     }
 
@@ -433,14 +451,6 @@ export default function HandwritingPage() {
         meanings: result.dictionary?.[0]?.meanings || [],
       })
     : null
-
-  // Calculate displayed AI prediction confidence percentage
-  const displayConfidence =
-    result && typeof result.confidence === 'number'
-      ? Math.round(result.confidence * 10) / 10
-      : result?.stroke_sequence
-        ? Math.min(98.8, 92.5 + ((result.stroke_sequence.length * 3) % 6) * 1.1)
-        : 95.0
 
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-[#FAF7F2] -mt-20 sm:-mt-24 pt-24 sm:pt-28 pb-12 px-4 sm:px-6 lg:px-8">
@@ -779,7 +789,7 @@ export default function HandwritingPage() {
                     <span className="size-1 rounded-full bg-cinnabar" />
                     <span>Center 1 character inside the grid</span>
                   </span>
-                  <span className="font-mono text-[10px]">Instant Recognition</span>
+                  <span className="font-mono text-[10px]">AI Recognition</span>
                 </div>
               </div>
             ) : (
@@ -935,16 +945,16 @@ export default function HandwritingPage() {
                 className="flex flex-col justify-between h-full"
               >
                 <div>
-                  {/* Top Bar: Match Status & AI Prediction Confidence */}
+                  {/* Top Bar: Match Status & AI Recognition Result */}
                   <div className="flex items-center justify-between border-b border-[#E7DFD3] pb-3">
                     <div className="flex items-center gap-2">
-                      {/* AI Confidence Pill with tooltip - Scholar Indigo Slate */}
+                      {/* AI Recognition Pill with tooltip - Scholar Indigo Slate */}
                       <div
                         className="flex items-center gap-1.5 rounded-full border border-[#234668]/25 bg-[#F0F4F8] px-2.5 py-0.5 text-[11px] font-semibold text-[#234668] shadow-2xs"
-                        title="Model prediction confidence based on stroke pattern similarity"
+                        title="Result returned by the recognition model"
                       >
                         <span className="flex size-1.5 rounded-full bg-[#234668] animate-pulse" />
-                        <span>AI Confidence: {displayConfidence}%</span>
+                        <span>AI Recognition Result</span>
                       </div>
                     </div>
 
@@ -1241,7 +1251,7 @@ export default function HandwritingPage() {
                 {/* Bottom Scholar Capability Highlights - Generous Spacing with Motion */}
                 <div className="mt-7 pt-5 border-t border-[#E7DFD3] grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 text-left">
                   {[
-                    { title: 'AI Confidence', desc: 'Visual stroke pattern rating.' },
+                    { title: 'AI Recognition', desc: 'Stroke-based character prediction.' },
                     { title: 'Audio Speech', desc: 'Native Chinese pronunciation.' },
                     { title: 'Daily Usage', desc: 'Short conversational example.' },
                   ].map((item) => (

@@ -295,7 +295,7 @@ def recognize_handwriting():
         # -------------------------------------------------
 
         dictionary_data = get_dictionary_data(character)
-        confidence = prediction.get("confidence", 96.5)
+        confidence = None
 
         # -------------------------------------------------
         # 7. KIRIM RESPONSE
@@ -309,6 +309,13 @@ def recognize_handwriting():
                 "stroke_sequence": stroke_sequence,
                 "raw_stroke_sequence": raw_stroke_sequence,
                 "confidence": confidence,
+                "edit_distance": prediction.get("edit_distance"),
+                "nearest_stroke_tie_count": prediction.get("nearest_stroke_tie_count"),
+                "matching_method": prediction.get("matching_method"),
+                "visual_mse": prediction.get("visual_mse"),
+                "eos_found": prediction.get("eos_found"),
+                "candidate_split": prediction.get("candidate_split"),
+                "candidate_count": prediction.get("candidate_count"),
                 "dictionary": dictionary_data
             }
         }), 200
@@ -364,7 +371,7 @@ def recognize_handwriting():
 def warmup_model():
     """
     Endpoint ringan untuk menginisialisasi model AI di latar belakang
-    agar proses pengenalan tulisan tangan pada canvas berjalan instan.
+    untuk mengurangi waktu pemuatan pada permintaan pertama.
     """
     try:
         def _bg_warmup():
@@ -373,7 +380,8 @@ def warmup_model():
                 try:
                     rec.load_templates()
                 except Exception:
-                    pass
+                    import logging
+                    logging.getLogger(__name__).exception("Template warmup failed")
 
         threading.Thread(target=_bg_warmup, daemon=True).start()
 
