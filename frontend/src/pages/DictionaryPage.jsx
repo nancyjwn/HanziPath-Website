@@ -370,6 +370,8 @@ export default function DictionaryPage() {
     if (!selectedEntry?.simplified) return null
     return getWordExample({
       simplified: selectedEntry.simplified,
+      pinyin_display: selectedEntry.pinyin_display,
+      pinyin_numbered: selectedEntry.pinyin_numbered,
       meanings: Array.isArray(selectedEntry.meanings) ? selectedEntry.meanings : [],
     })
   }, [selectedEntry])

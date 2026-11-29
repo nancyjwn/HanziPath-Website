@@ -1,451 +1,426 @@
-// Concise, beginner-friendly everyday conversational sentences for HSK & CC-CEDICT words
+// Authentic, grammatically natural, conversational example sentences for HSK & Chinese vocabulary
 
-const CURATED_SENTENCES = {
-  // HSK 1
+export const CURATED_SENTENCES = {
+  // Numbers (数字)
+  '一': {
+    chinese: '请给我一杯温水。',
+    pinyin: 'Qǐng gěi wǒ yī bēi wēnshuǐ.',
+    translation: 'Please give me a glass of warm water.'
+  },
+  '二': {
+    chinese: '我有两个好朋友。',
+    pinyin: 'Wǒ yǒu liǎng gè hǎo péngyou.',
+    translation: 'I have two good friends.'
+  },
+  '两': {
+    chinese: '这支笔两块钱。',
+    pinyin: 'Zhè zhī bǐ liǎng kuài qián.',
+    translation: 'This pen costs two yuan.'
+  },
+  '三': {
+    chinese: '桌子上有三本书。',
+    pinyin: 'Zhuōzi shàng yǒu sān běn shū.',
+    translation: 'There are three books on the table.'
+  },
+  '四': {
+    chinese: '一年有四个美丽的季节。',
+    pinyin: 'Yī nián yǒu sì gè měilì de jìjié.',
+    translation: 'There are four beautiful seasons in a year.'
+  },
+  '五': {
+    chinese: '教室里有五位同学在认真读书。',
+    pinyin: 'Jiàoshì lǐ yǒu wǔ wèi tóngxué zài rènzhēn dúshū.',
+    translation: 'There are five classmates in the classroom reading attentively.'
+  },
+  '六': {
+    chinese: '我们每个星期六一起去图书馆。',
+    pinyin: 'Wǒmen měi gè xīngqīliù yīqǐ qù túshūguǎn.',
+    translation: 'We go to the library together every Saturday.'
+  },
+  '七': {
+    chinese: '一个星期有七天。',
+    pinyin: 'Yī gè xīngqī yǒu qī tiān.',
+    translation: 'There are seven days in a week.'
+  },
+  '八': {
+    chinese: '学校每天早上八点开始上课。',
+    pinyin: 'Xuéxiào měitiān zǎoshang bā diǎn kāishǐ shàngkè.',
+    translation: 'School starts classes at eight o\'clock every morning.'
+  },
+  '九': {
+    chinese: '现在已经是晚上九点整了。',
+    pinyin: 'Xiànzài yǐjīng shì wǎnshang jiǔ diǎn zhěng le.',
+    translation: 'It is already exactly nine o\'clock in the evening.'
+  },
+  '十': {
+    chinese: '这盒点心刚好有十块。',
+    pinyin: 'Zhè hé diǎnxin gānghǎo yǒu shí kuài.',
+    translation: 'This box of pastries happens to have ten pieces.'
+  },
+  '百': {
+    chinese: '这本书有一百页。',
+    pinyin: 'Zhè běn shū yǒu yībǎi yè.',
+    translation: 'This book has one hundred pages.'
+  },
+  '千': {
+    chinese: '这里生活着数千只候鸟。',
+    pinyin: 'Zhèlǐ shēnghuó zhe shùqiān zhī hòuniǎo.',
+    translation: 'Thousands of migratory birds live here.'
+  },
+  '万': {
+    chinese: '这座城市有一千万人口。',
+    pinyin: 'Zhè zuò chéngshì yǒu yīqiān wàn rénkǒu.',
+    translation: 'This city has a population of ten million.'
+  },
+  '零': {
+    chinese: '今天白天的气温是零度。',
+    pinyin: 'Jīntiān báitiān de qìwēn shì líng dù.',
+    translation: 'Today\'s daytime temperature is zero degrees.'
+  },
+
+  // Showcase & Calligraphy Principles
+  '永': {
+    chinese: '我们永远是彼此最好的朋友。',
+    pinyin: 'Wǒmen yǒngyuǎn shì bǐcǐ zuì hǎo de péngyou.',
+    translation: 'We will always be each other\'s best friends.'
+  },
   '学': {
-    chinese: '我喜欢学中文。',
-    pinyin: 'Wǒ xǐhuan xué zhōngwén.',
-    translation: 'I like learning Chinese.'
+    chinese: '我非常喜欢在大学里学习中文。',
+    pinyin: 'Wǒ fēicháng xǐhuan zài dàxué lǐ xuéxí zhōngwén.',
+    translation: 'I really enjoy studying Chinese at university.'
   },
   '学习': {
-    chinese: '我们要好好学习。',
-    pinyin: 'Wǒmen yào hǎohǎo xuéxí.',
-    translation: 'We need to study well.'
+    chinese: '我们要认真学习汉字的笔画与字形。',
+    pinyin: 'Wǒmen yào rènzhēn xuéxí hànzì de bǐhuà yǔ zìxíng.',
+    translation: 'We should earnestly study the strokes and forms of Chinese characters.'
   },
   '爱': {
-    chinese: '我爱我的家人。',
-    pinyin: 'Wǒ ài wǒ de jiārén.',
-    translation: 'I love my family.'
+    chinese: '我热爱学习新的语言和多元文化。',
+    pinyin: 'Wǒ rè\'ài xuéxí xīn de yǔyán hé duōyuán wénhuà.',
+    translation: 'I love learning new languages and diverse cultures.'
   },
-  '好': {
-    chinese: '今天天气很好。',
-    pinyin: 'Jīntiān tiānqì hěn hǎo.',
-    translation: 'The weather is very good today.'
+  '福': {
+    chinese: '春节时，家家户户门上都贴着大红福字。',
+    pinyin: 'Chūnjié shí, jiājiā-hùhù mén shàng dōu tiē zhe dàhóng fú zì.',
+    translation: 'During Spring Festival, every household puts up big red Fu characters on their doors.'
   },
-  '吃': {
-    chinese: '你想吃什么？',
-    pinyin: 'Nǐ xiǎng chī shénme?',
-    translation: 'What do you want to eat?'
-  },
-  '喝': {
-    chinese: '请喝一杯茶。',
-    pinyin: 'Qǐng hē yībēi chá.',
-    translation: 'Please have a cup of tea.'
-  },
-  '看': {
-    chinese: '我喜欢看书。',
-    pinyin: 'Wǒ xǐhuan kàn shū.',
-    translation: 'I like reading books.'
-  },
-  '买': {
-    chinese: '我想买这个。',
-    pinyin: 'Wǒ xiǎng mǎi zhège.',
-    translation: 'I want to buy this.'
-  },
-  '做': {
-    chinese: '你在做什么？',
-    pinyin: 'Nǐ zài zuò shénme?',
-    translation: 'What are you doing?'
-  },
-  '去': {
-    chinese: '我们去学校吧。',
-    pinyin: 'Wǒmen qù xuéxiào ba.',
-    translation: 'Let\'s go to school.'
-  },
-  '来': {
-    chinese: '请过来坐。',
-    pinyin: 'Qǐng guòlái zuò.',
-    translation: 'Please come and sit here.'
-  },
-  '朋友': {
-    chinese: '他是我的好朋友。',
-    pinyin: 'Tā shì wǒ de hǎo péngyou.',
-    translation: 'He is my good friend.'
-  },
-  '老师': {
-    chinese: '李老师教我们汉语。',
-    pinyin: 'Lǐ lǎoshī jiāo wǒmen hànyǔ.',
-    translation: 'Teacher Li teaches us Chinese.'
-  },
-  '书': {
-    chinese: '这是一本好书。',
-    pinyin: 'Zhè shì yī běn hǎo shū.',
-    translation: 'This is a good book.'
+  '道': {
+    chinese: '请问去最近的地铁站怎么走？我知道这条道。',
+    pinyin: 'Qǐngwèn qù zuìjìn de dìtiězhàn zěnme zǒu? Wǒ zhīdào zhè tiáo dào.',
+    translation: 'Excuse me, how do I get to the nearest subway station? I know this path.'
   },
   '水': {
-    chinese: '请给我一杯水。',
-    pinyin: 'Qǐng gěi wǒ yī bēi shuǐ.',
-    translation: 'Please give me a glass of water.'
+    chinese: '运动之后请多喝新鲜纯净的温水。',
+    pinyin: 'Yùndòng zhīhòu qǐng duō hē xīnxiān chúnjìng de wēnshuǐ.',
+    translation: 'Please drink plenty of fresh, clean warm water after exercising.'
   },
-  '钱': {
-    chinese: '这个多少钱？',
-    pinyin: 'Zhège duōshao qián?',
-    translation: 'How much is this?'
+  '乳': {
+    chinese: '小猫每天早晨都喜欢喝新鲜的牛奶。',
+    pinyin: 'Xiǎomāo měitiān zǎochén dōu xǐhuan hē xīnxiān de niúnǎi.',
+    translation: 'The kitten likes drinking fresh milk every morning.'
   },
-  '明天': {
-    chinese: '我们明天见！',
-    pinyin: 'Wǒmen míngtiān jiàn!',
-    translation: 'See you tomorrow!'
+  '罗': {
+    chinese: '中国古代的手工丝罗非常轻柔精美。',
+    pinyin: 'Zhōngguó gǔdài de shǒugōng sīluó fēicháng qīngróu jīngměi.',
+    translation: 'Ancient Chinese handcrafted silk gauze was very light, soft, and exquisite.'
   },
-  '今天': {
-    chinese: '今天星期一。',
-    pinyin: 'Jīntiān xīngqīyī.',
-    translation: 'Today is Monday.'
+
+  // HSK 1 Core Vocabulary
+  '你': {
+    chinese: '你好，很高兴今天能在这里认识你！',
+    pinyin: 'Nǐ hǎo, hěn gāoxìng jīntiān néng zài zhèlǐ rènshi nǐ!',
+    translation: 'Hello, I am very glad to meet you here today!'
   },
-  '昨天': {
-    chinese: '昨天我去了商店。',
-    pinyin: 'Zuótiān wǒ qù le shāngdiàn.',
-    translation: 'Yesterday I went to the store.'
+  '我': {
+    chinese: '我正在努力提高我的中文水平。',
+    pinyin: 'Wǒ zhèngzài nǔlì tígāo wǒ de zhōngwén shuǐpíng.',
+    translation: 'I am working hard to improve my Chinese proficiency.'
   },
-  '人': {
-    chinese: '这里有很多朋友。',
-    pinyin: 'Zhèlǐ yǒu hěn duō péngyou.',
-    translation: 'There are many friends here.'
+  '他': {
+    chinese: '他是一位非常温和热心的好老师。',
+    pinyin: 'Tā shì yī wèi fēicháng wēnhé rèxīn de hǎo lǎoshī.',
+    translation: 'He is a very gentle and enthusiastic teacher.'
   },
-  '家': {
-    chinese: '我想回家了。',
-    pinyin: 'Wǒ xiǎng huíjiā le.',
-    translation: 'I want to go home.'
+  '她': {
+    chinese: '她在大学里专心学习现代艺术。',
+    pinyin: 'Tā zài dàxué lǐ zhuānxīn xuéxí xiàndài yìshù.',
+    translation: 'She is devoted to studying modern art at university.'
   },
-  '爸爸': {
-    chinese: '我爸爸是医生。',
-    pinyin: 'Wǒ bàba shì yīshēng.',
-    translation: 'My father is a doctor.'
+  '好': {
+    chinese: '今天晴空万里，天气非常好。',
+    pinyin: 'Jīntiān qíngkōng wànlǐ, tiānqì fēicháng hǎo.',
+    translation: 'The sky is completely clear today, and the weather is very good.'
   },
-  '妈妈': {
-    chinese: '妈妈在做饭。',
-    pinyin: 'Māma zài zuòfàn.',
-    translation: 'Mom is cooking.'
+  '吃': {
+    chinese: '今天中午你想吃什么好吃的？',
+    pinyin: 'Jīntiān zhōngwǔ nǐ xiǎng chī shénme hǎochī de?',
+    translation: 'What delicious food would you like to eat for lunch today?'
   },
-  '喜欢': {
-    chinese: '我很喜欢学中文。',
-    pinyin: 'Wǒ hěn xǐhuan xué zhōngwén.',
-    translation: 'I really like learning Chinese.'
+  '喝': {
+    chinese: '下午我们一起喝杯清香的绿茶吧。',
+    pinyin: 'Xiàwǔ wǒmen yīqǐ hē bēi qīngxiāng de lǜchá ba.',
+    translation: 'Let\'s have a cup of fragrant green tea together this afternoon.'
   },
-  '高兴': {
-    chinese: '认识你很高兴！',
-    pinyin: 'Rènshi nǐ hěn gāoxìng!',
-    translation: 'Nice to meet you!'
+  '看': {
+    chinese: '我喜欢在安静的书房里看书。',
+    pinyin: 'Wǒ xǐhuan zài ānjìng de shūfáng lǐ kànshū.',
+    translation: 'I like reading books in a quiet study room.'
+  },
+  '买': {
+    chinese: '我想去商场买一本新字典。',
+    pinyin: 'Wǒ xiǎng qù shāngchǎng mǎi yī běn xīn zìdiǎn.',
+    translation: 'I want to go to the shopping center to buy a new dictionary.'
+  },
+  '做': {
+    chinese: '请问你在做什么美味的菜肴？',
+    pinyin: 'Qǐngwèn nǐ zài zuò shénme měiwèi de càiyáo?',
+    translation: 'May I ask what delicious dish you are cooking?'
+  },
+  '去': {
+    chinese: '周末我们一起去公园散步吧。',
+    pinyin: 'Zhōumò wǒmen yīqǐ qù gōngyuán sànbù ba.',
+    translation: 'Let\'s go for a walk in the park together this weekend.'
+  },
+  '来': {
+    chinese: '欢迎常来我家做客！',
+    pinyin: 'Huānyíng cháng lái wǒ jiā zuòkè!',
+    translation: 'Welcome to visit my home often!'
   },
   '说': {
-    chinese: '请慢一点说。',
-    pinyin: 'Qǐng màn yīdiǎn shuō.',
-    translation: 'Please speak a little slower.'
+    chinese: '请慢一点说，我正在认真听。',
+    pinyin: 'Qǐng màn yīdiǎn shuō, wǒ zhèngzài rènzhēn tīng.',
+    translation: 'Please speak a little slower; I am listening attentively.'
   },
   '听': {
-    chinese: '你在听什么？',
-    pinyin: 'Nǐ zài tīng shénme?',
-    translation: 'What are you listening to?'
+    chinese: '听中国传统音乐能让人心情平静。',
+    pinyin: 'Tīng Zhōngguó chuántǒng yīnyuè néng ràng rén xīnqíng píngjìng.',
+    translation: 'Listening to traditional Chinese music calms the mind.'
   },
   '写': {
-    chinese: '我会写汉字。',
-    pinyin: 'Wǒ huì xiě hànzì.',
-    translation: 'I can write Chinese characters.'
+    chinese: '我每天坚持在宣纸上练习写毛笔字。',
+    pinyin: 'Wǒ měitiān jiānchí zài xuānzhǐ shàng liànxí xiě máobǐzì.',
+    translation: 'Every day I persist in practicing calligraphy on rice paper.'
   },
   '读': {
-    chinese: '请跟我读。',
-    pinyin: 'Qǐng gēn wǒ dú.',
-    translation: 'Please read after me.'
+    chinese: '请大家跟着老师大声朗读这篇课文。',
+    pinyin: 'Qǐng dàjiā gēnzhe lǎoshī dàshēng lǎngdú zhè piān kèwén.',
+    translation: 'Please read this text aloud after the teacher.'
+  },
+  '朋友': {
+    chinese: '我们认识很多年了，一直是非常要好的朋友。',
+    pinyin: 'Wǒmen rènshi hěn duō nián le, yīzhí shì fēicháng yàohǎo de péngyou.',
+    translation: 'We have known each other for many years and have always been very close friends.'
+  },
+  '老师': {
+    chinese: '王老师总是有耐心地解答我们的每一个问题。',
+    pinyin: 'Wáng lǎoshī zǒngshì yǒu nàixīn de jiědá wǒmen de měi yī gè wèntí.',
+    translation: 'Teacher Wang always patiently answers every one of our questions.'
+  },
+  '学生': {
+    chinese: '教室里的每位学生都听得十分专注。',
+    pinyin: 'Jiàoshì lǐ de měi wèi xuésheng dōu tīng de shífēn zhuānzhù.',
+    translation: 'Every student in the classroom is listening with great focus.'
+  },
+  '书': {
+    chinese: '书籍是人类通向智慧的阶梯。',
+    pinyin: 'Shūjí shì rénlèi tōngxiàng zhìhuì de jiētī.',
+    translation: 'Books are the ladder to human wisdom.'
   },
   '字': {
-    chinese: '这个字怎么读？',
-    pinyin: 'Zhège zì zěnme dú?',
-    translation: 'How do you read this character?'
+    chinese: '每一个汉字背后都有着深厚的历史渊源。',
+    pinyin: 'Měi yī gè hànzì bèihòu dōu yǒu zhe shēnhòu de lìshǐ yuānyuán.',
+    translation: 'Behind every Chinese character lies profound historical origin.'
   },
-  '茶': {
-    chinese: '中国人喜欢喝茶。',
-    pinyin: 'Zhōngguó rén xǐhuan hē chá.',
-    translation: 'Chinese people like drinking tea.'
+  '汉字': {
+    chinese: '书写汉字有助于提高专注力与审美情趣。',
+    pinyin: 'Shūxiě hànzì yǒu zhùyú tígāo zhuānzhùlì yǔ shěnměi qíngqù.',
+    translation: 'Writing Chinese characters helps improve focus and aesthetic appreciation.'
+  },
+  '中文': {
+    chinese: '学习中文开启了探索东方文化的奇妙大门。',
+    pinyin: 'Xuéxí zhōngwén kāiqǐ le tànsuǒ dōngfāng wénhuà de qímiào dàmén.',
+    translation: 'Learning Chinese opens a wonderful gateway to exploring Eastern culture.'
+  },
+  '钱': {
+    chinese: '请问这本中文教材一共多少钱？',
+    pinyin: 'Qǐngwèn zhè běn zhōngwén jiàocái yīgòng duōshao qián?',
+    translation: 'Excuse me, how much is this Chinese textbook in total?'
+  },
+  '今天': {
+    chinese: '今天我们在课堂上掌握了五个新汉字。',
+    pinyin: 'Jīntiān wǒmen zài kètáng shàng zhǎngwò le wǔ gè xīn hànzì.',
+    translation: 'Today in class we mastered five new Chinese characters.'
+  },
+  '明天': {
+    chinese: '明天上午我们准时在校门口见面。',
+    pinyin: 'Míngtiān shàngwǔ wǒmen zhǔnshí zài xiào ménkǒu jiànmiàn.',
+    translation: 'We will meet on time at the school gate tomorrow morning.'
+  },
+  '昨天': {
+    chinese: '昨天下午我和同学们复习了第一课的内容。',
+    pinyin: 'Zuótiān xiàwǔ wǒ hé tóngxuémen fùxí le dì-yī kè de nèiróng.',
+    translation: 'Yesterday afternoon my classmates and I reviewed the contents of Lesson 1.'
+  },
+  '家': {
+    chinese: '家永远是最让人感到温暖和踏实的地方。',
+    pinyin: 'Jiā yǒngyuǎn shì zuì ràng rén gǎndào wēnnuǎn hé tàshi de dìfang.',
+    translation: 'Home is always the place that makes one feel warmest and most secure.'
+  },
+  '人': {
+    chinese: '这里的人们都非常热情友善。',
+    pinyin: 'Zhèlǐ de rénmen dōu fēicháng rèqíng yǒushàn.',
+    translation: 'The people here are all very warm and hospitable.'
+  },
+  '大': {
+    chinese: '这间图书阅览室宽敞又明亮，空间很大。',
+    pinyin: 'Zhè jiān túshū yuèlǎnshì kuānchǎng yòu míngliàng, kōngjiān hěn dà.',
+    translation: 'This reading room is spacious and bright, with a lot of space.'
+  },
+  '小': {
+    chinese: '院子里有一只十分可爱活泼的小猫。',
+    pinyin: 'Yuànzi lǐ yǒu yī zhī shífēn kě\'ài huópo de xiǎomāo.',
+    translation: 'There is a very cute and lively little cat in the courtyard.'
+  },
+  '多': {
+    chinese: '多听多读多写是学好语言的关键。',
+    pinyin: 'Duō tīng duō dú duō xiě shì xué hǎo yǔyán de guānjiàn.',
+    translation: 'Listening, reading, and writing more is key to mastering a language.'
+  },
+  '少': {
+    chinese: '今天路上通行的车辆比平时少了很多。',
+    pinyin: 'Jīntiān lùshang tōngxíng de chēliàng bǐ píngshí shǎo le hěn duō.',
+    translation: 'There are far fewer vehicles passing on the road today than usual.'
   },
 
-  // HSK 2
-  '明': {
-    chinese: '明天的天气很好。',
-    pinyin: 'Míngtiān de tiānqì hěn hǎo.',
-    translation: 'Tomorrow\'s weather is very good.'
+  // Common Nouns, Adjectives, Verbs
+  '茶': {
+    chinese: '品一杯清淡的中国茶能够让人静下心来。',
+    pinyin: 'Pǐn yī bēi qīngdàn de Zhōngguó chá nénggòu ràng rén jìngxià xīn lái.',
+    translation: 'Savoring a cup of light Chinese tea helps calm the mind.'
   },
   '咖啡': {
-    chinese: '我想喝一杯热咖啡。',
-    pinyin: 'Wǒ xiǎng hē yībēi rè kāfēi.',
-    translation: 'I want to drink a cup of hot coffee.'
+    chinese: '早上喝一杯浓郁的咖啡能让人精神充沛。',
+    pinyin: 'Zǎoshang hē yī bēi nóngyù de kāfēi néng ràng rén jīngshén chōngpèi.',
+    translation: 'Drinking a cup of rich coffee in the morning leaves one energetic.'
   },
-  '帮助': {
-    chinese: '谢谢你的帮助！',
-    pinyin: 'Xièxie nǐ de bāngzhù!',
-    translation: 'Thank you for your help!'
+  '日': {
+    chinese: '阳光明媚的日子总是让人心情舒畅。',
+    pinyin: 'Yángguāng míngmèi de rìzi zǒngshì ràng rén xīnqíng shūchàng.',
+    translation: 'Sunny, bright days always make one feel relaxed and cheerful.'
   },
-  '时间': {
-    chinese: '你现在有时间吗？',
-    pinyin: 'Nǐ xiànzài yǒu shíjiān ma?',
-    translation: 'Do you have time right now?'
+  '月': {
+    chinese: '今晚夜空中的月色分外明亮皎洁。',
+    pinyin: 'Jīnwǎn yèkōng zhōng de yuè sè fènwài míngliàng jiǎojié.',
+    translation: 'The moonlight in the night sky tonight is exceptionally bright and clear.'
   },
-  '事情': {
-    chinese: '今天有很多事情要做。',
-    pinyin: 'Jīntiān yǒu hěn duō shìqing yào zuò.',
-    translation: 'There are many things to do today.'
+  '年': {
+    chinese: '新的一年祝大家学业进步、万事如意！',
+    pinyin: 'Xīn de yī nián zhù dàjiā xuéyè jìnbù, wànshì rúyì!',
+    translation: 'In the new year, wishing everyone academic progress and all the best!'
   },
-  '身体': {
-    chinese: '祝你身体健康！',
-    pinyin: 'Zhù nǐ shēntǐ jiànkāng!',
-    translation: 'Wishing you good health!'
+  '心': {
+    chinese: '只要用心学习，就一定能攻克难题。',
+    pinyin: 'Zhǐyào yòngxīn xuéxí, jiù yīdìng néng gōngkè nántí.',
+    translation: 'As long as you study attentively, you will surely overcome difficulties.'
   },
-  '便宜': {
-    chinese: '这本书很便宜。',
-    pinyin: 'Zhè běn shū hěn piányi.',
-    translation: 'This book is very cheap.'
+  '手': {
+    chinese: '用手握稳毛笔才能写出力道均匀的线条。',
+    pinyin: 'Yòng shǒu wò wěn máobǐ cái néng xiě chū lìdào jūnyún de xiàntiáo.',
+    translation: 'Holding the brush firmly in hand produces even and powerful strokes.'
   },
-  '贵': {
-    chinese: '这件衣服有点贵。',
-    pinyin: 'Zhè jiàn yīfu yǒudiǎn guì.',
-    translation: 'This piece of clothing is a bit expensive.'
+  '口': {
+    chinese: '学外语要勇于开口与母语者交流。',
+    pinyin: 'Xué wàiyǔ yào yǒngyú kāikǒu yǔ mǔyǔzhě jiāoliú.',
+    translation: 'When learning a foreign language, one must have courage to speak and communicate.'
   },
-  '运动': {
-    chinese: '多做运动对身体好。',
-    pinyin: 'Duō zuò yùndòng duì shēntǐ hǎo.',
-    translation: 'Exercising more is good for your health.'
+  '山': {
+    chinese: '远处的群山在晨雾中若隐若现。',
+    pinyin: 'Yuǎnchù de qúnshān zài chénwù zhōng ruòyǐn-ruòxiàn.',
+    translation: 'The distant mountains are faintly visible in the morning mist.'
   },
-  '跑步': {
-    chinese: '我每天早上跑步。',
-    pinyin: 'Wǒ měitiān zǎoshang pǎobù.',
-    translation: 'I go running every morning.'
+  '门': {
+    chinese: '请进，门没有上锁。',
+    pinyin: 'Qǐng jìn, mén méiyǒu shàngsuǒ.',
+    translation: 'Please come in, the door is unlocked.'
   },
-  '机场': {
-    chinese: '我坐出租车去机场。',
-    pinyin: 'Wǒ zuò chūzūchē qù jīchǎng.',
-    translation: 'I am taking a taxi to the airport.'
-  },
-  '旅游': {
-    chinese: '我喜欢去中国旅游。',
-    pinyin: 'Wǒ xǐhuan qù Zhōngguó lǚyóu.',
-    translation: 'I like traveling to China.'
-  },
-  '手机': {
-    chinese: '这是我的新手机。',
-    pinyin: 'Zhè shì wǒ de xīn shǒujī.',
-    translation: 'This is my new phone.'
-  },
-  '电脑': {
-    chinese: '我用电脑学中文。',
-    pinyin: 'Wǒ yòng diànnǎo xué zhōngwén.',
-    translation: 'I use a computer to learn Chinese.'
-  },
-  '准备': {
-    chinese: '你准备好了吗？',
-    pinyin: 'Nǐ zhǔnbèi hǎo le ma?',
-    translation: 'Are you ready?'
-  },
-
-  // HSK 3
-  '明白': {
-    chinese: '现在我明白了。',
-    pinyin: 'Xiànzài wǒ míngbai le.',
-    translation: 'Now I understand.'
-  },
-  '发现': {
-    chinese: '我发现了一个新词。',
-    pinyin: 'Wǒ fāxiàn le yī gè xīn cí.',
-    translation: 'I found a new word.'
+  '车': {
+    chinese: '这班公交车刚好经过我们的学校。',
+    pinyin: 'Zhè bān gōngjiāochē gānghǎo jīngguò wǒmen de xuéxiào.',
+    translation: 'This bus happens to pass by our school.'
   },
   '容易': {
-    chinese: '这个汉字很容易写。',
-    pinyin: 'Zhège hànzì hěn róngyì xiě.',
-    translation: 'This Chinese character is very easy to write.'
+    chinese: '掌握规律之后，学习汉字就会变得容易许多。',
+    pinyin: 'Zhǎngwò guīlǜ zhīhòu, xuéxí hànzì jiù huì biànde róngyì xǔduō.',
+    translation: 'Once patterns are grasped, learning Chinese characters becomes much easier.'
   },
   '难': {
-    chinese: '这个问题不难。',
-    pinyin: 'Zhège wèntí bù nán.',
-    translation: 'This question is not difficult.'
+    chinese: '世上无难事，只怕有心人。',
+    pinyin: 'Shìshàng wú nánshì, zhǐ pà yǒuxīnrén.',
+    translation: 'Nothing in the world is too difficult for those who set their mind to it.'
   },
-  '解决': {
-    chinese: '我们能解决这个问题。',
-    pinyin: 'Wǒmen néng jiějué zhège wèntí.',
-    translation: 'We can solve this problem.'
+  '坚持': {
+    chinese: '每天坚持练习是掌握书法的必经之路。',
+    pinyin: 'Měitiān jiānchí liànxí shì zhǎngwò shūfǎ de bìjīng zhī lù.',
+    translation: 'Daily persistent practice is the essential path to mastering calligraphy.'
   },
-  '需要': {
-    chinese: '你需要帮助吗？',
-    pinyin: 'Nǐ xūyào bāngzhù ma?',
-    translation: 'Do you need help?'
-  },
-  '希望': {
-    chinese: '希望你天天开心！',
-    pinyin: 'Xīwàng nǐ tiāntiān kāixīn!',
-    translation: 'Hope you are happy every day!'
-  },
-  '环境': {
-    chinese: '这里的环境真安静。',
-    pinyin: 'Zhèlǐ de huánjìng zhēn ānjìng.',
-    translation: 'The environment here is really quiet.'
-  },
-  '热情': {
-    chinese: '老师对大家很热情。',
-    pinyin: 'Lǎoshī duì dàjiā hěn rèqíng.',
-    translation: 'The teacher is very warm to everyone.'
+  '明白': {
+    chinese: '经过老师的讲解，大家都很清楚地明白了这道题。',
+    pinyin: 'Jīngguò lǎoshī de jiǎngjiě, dàjiā dōu hěn qīngchu de míngbai le zhè dào tí.',
+    translation: 'After the teacher\'s explanation, everyone clearly understood this question.'
   },
   '方便': {
-    chinese: '坐地铁非常方便。',
-    pinyin: 'Zuò dìtiě fēicháng fāngbiàn.',
-    translation: 'Taking the subway is very convenient.'
+    chinese: '现在使用手机查阅汉字字典非常方便。',
+    pinyin: 'Xiànzài shǐyòng shǒujī chàyuè hànzì zìdiǎn fēicháng fāngbiàn.',
+    translation: 'Using a smartphone to look up characters in a dictionary is very convenient now.'
   },
   '健康': {
-    chinese: '多吃水果对健康好。',
-    pinyin: 'Duō chī shuǐguǒ duì jiànkāng hǎo.',
-    translation: 'Eating more fruit is good for your health.'
-  },
-
-  // HSK 4 - 6
-  '坚持': {
-    chinese: '坚持每天练习写字。',
-    pinyin: 'Jiānchí měitiān liànxí xiězì.',
-    translation: 'Persist in practicing writing every day.'
+    chinese: '良好的作息习惯是保持身心健康的基石。',
+    pinyin: 'Liánghǎo de zuòxī xíguàn shì bǎochí shēnxīn jiànkāng de jīshí.',
+    translation: 'Good daily routines are the foundation of maintaining physical and mental health.'
   },
   '成功': {
-    chinese: '祝贺你取得成功！',
-    pinyin: 'Zhùhè nǐ qǔdé chénggōng!',
-    translation: 'Congratulations on your success!'
-  },
-  '经验': {
-    chinese: '他有丰富的学习经验。',
-    pinyin: 'Tā yǒu fēngfù de xuéxí jīngyàn.',
-    translation: 'He has rich learning experience.'
-  },
-  '影响': {
-    chinese: '好习惯会影响一生。',
-    pinyin: 'Hǎo xíguàn huì yǐngxiǎng yīshēng.',
-    translation: 'Good habits influence your whole life.'
-  },
-  '复杂': {
-    chinese: '这个问题并不复杂。',
-    pinyin: 'Zhège wèntí bìng bù fùzá.',
-    translation: 'This problem is not complex.'
-  },
-  '交流': {
-    chinese: '我们多用汉语交流吧。',
-    pinyin: 'Wǒmen duō yòng hànyǔ jiāoliú ba.',
-    translation: 'Let\'s communicate more in Chinese.'
+    chinese: '持之以恒的付出终将换来令人欣慰的成功。',
+    pinyin: 'Chízhīyǐhéng de fùchū zhōng jiāng huànlái lìngrén xīnwèi de chénggōng.',
+    translation: 'Persevering effort will eventually bring gratifying success.'
   },
   '文化': {
-    chinese: '中国传统文化很有趣。',
-    pinyin: 'Zhōngguó chuántǒng wénhuà hěn yǒuqù.',
-    translation: 'Traditional Chinese culture is very interesting.'
-  },
-  '甚至': {
-    chinese: '他甚至忘记了吃午饭。',
-    pinyin: 'Tā shènzhì wàngjì le chī wǔfàn.',
-    translation: 'He even forgot to eat lunch.'
-  },
-  '几乎': {
-    chinese: '今天我几乎学完了。',
-    pinyin: 'Jīntiān wǒ jīhū xué wán le.',
-    translation: 'Today I have almost finished studying.'
-  },
-  '关键': {
-    chinese: '多练习是最关键的。',
-    pinyin: 'Duō liànxí shì zuì guānjiàn de.',
-    translation: 'Practicing often is the key.'
-  },
-  '责任': {
-    chinese: '我们要对自己负责任。',
-    pinyin: 'Wǒmen yào duì zìjǐ fù zérèn.',
-    translation: 'We must be responsible for ourselves.'
-  },
-  '态度': {
-    chinese: '认真的态度很重要。',
-    pinyin: 'Rènzhēn de tàidu hěn zhòngyào.',
-    translation: 'A serious attitude is very important.'
-  },
-  '发展': {
-    chinese: '这个城市发展很快。',
-    pinyin: 'Zhège chéngshì fāzhǎn hěn kuài.',
-    translation: 'This city is developing very fast.'
-  },
-  '精彩': {
-    chinese: '昨天的故事很精彩。',
-    pinyin: 'Zuótiān de gùshi hěn jīngcǎi.',
-    translation: 'Yesterday\'s story was wonderful.'
-  },
-  '丰富': {
-    chinese: '生活每天都很丰富。',
-    pinyin: 'Shēnghuó měitiān dōu hěn fēngfù.',
-    translation: 'Life is rich and fulfilling every day.'
-  },
-  '值得': {
-    chinese: '这本书很值得读。',
-    pinyin: 'Zhè běn shū hěn zhídé dú.',
-    translation: 'This book is well worth reading.'
+    chinese: '汉字书法是中国传统文化的重要瑰宝。',
+    pinyin: 'Hànzì shūfǎ shì Zhōngguó chuántǒng wénhuà de zhòngyào guībǎo.',
+    translation: 'Chinese calligraphy is an important treasure of traditional Chinese culture.'
   }
 }
 
-// Simple, concise fallback sentence templates for verbs, adjectives, and nouns
-const VERB_TEMPLATES = [
-  (w, m) => ({
-    chinese: `我想学会${w}。`,
-    pinyin: `Wǒ xiǎng xuéhuì ${w}.`,
-    translation: `I want to learn to ${m}.`
-  }),
-  (w, m) => ({
-    chinese: `我们一起${w}吧。`,
-    pinyin: `Wǒmen yīqǐ ${w} ba.`,
-    translation: `Let's ${m} together.`
-  }),
-  (w, m) => ({
-    chinese: `他每天都${w}。`,
-    pinyin: `Tā měitiān dōu ${w}.`,
-    translation: `He ${m}s every day.`
-  }),
-  (w, m) => ({
-    chinese: `你喜欢${w}吗？`,
-    pinyin: `Nǐ xǐhuan ${w} ma?`,
-    translation: `Do you like to ${m}?`
-  })
-]
+// Clean definition candidate from CC-CEDICT array
+function getCleanPrimaryMeaning(meanings) {
+  if (!Array.isArray(meanings) || meanings.length === 0) return 'this word'
 
-const ADJ_TEMPLATES = [
-  (w, m) => ({
-    chinese: `这个东西很${w}。`,
-    pinyin: `Zhège dōngxi hěn ${w}.`,
-    translation: `This thing is very ${m}.`
-  }),
-  (w, m) => ({
-    chinese: `今天感觉真${w}。`,
-    pinyin: `Jīntiān gǎnjué zhēn ${w}.`,
-    translation: `Today feels really ${m}.`
-  }),
-  (w, m) => ({
-    chinese: `它看起来很${w}。`,
-    pinyin: `Tā kàn qǐlái hěn ${w}.`,
-    translation: `It looks very ${m}.`
-  }),
-  (w, m) => ({
-    chinese: `大家都很${w}。`,
-    pinyin: `Dàjiā dōu hěn ${w}.`,
-    translation: `Everyone is very ${m}.`
+  // Filter out irrelevant lexicographical tags and metadata
+  const candidates = meanings.filter((m) => {
+    if (typeof m !== 'string') return false
+    const lower = m.toLowerCase().trim()
+    return (
+      !lower.startsWith('surname') &&
+      !lower.startsWith('variant of') &&
+      !lower.startsWith('see ') &&
+      !lower.startsWith('classifier for') &&
+      !lower.startsWith('abbr. for') &&
+      !lower.startsWith('used in')
+    )
   })
-]
 
-const NOUN_TEMPLATES = [
-  (w, m) => ({
-    chinese: `这是一个${w}。`,
-    pinyin: `Zhè shì yī gè ${w}.`,
-    translation: `This is a ${m}.`
-  }),
-  (w, m) => ({
-    chinese: `我喜欢这个${w}。`,
-    pinyin: `Wǒ xǐhuan zhège ${w}.`,
-    translation: `I like this ${m}.`
-  }),
-  (w, m) => ({
-    chinese: `你知道这个${w}吗？`,
-    pinyin: `Nǐ zhīdào zhège ${w} ma?`,
-    translation: `Do you know this ${m}?`
-  }),
-  (w, m) => ({
-    chinese: `学中文离不开${w}。`,
-    pinyin: `Xué zhōngwén lí bù kāi ${w}.`,
-    translation: `Learning Chinese involves ${m}.`
-  })
-]
+  const chosen = candidates.length > 0 ? candidates[0] : meanings[0]
+  return (
+    chosen
+      .split(';')[0]
+      .split(',')[0]
+      .replace(/\(.*?\)/g, '')
+      .replace(/\[.*?\]/g, '')
+      .replace(/^to\s+/i, '')
+      .trim() || 'this word'
+  )
+}
 
-// Simple string hash to pick distinct templates deterministically per word
+// Deterministic string hash
 function hashWord(str) {
   let hash = 0
   for (let i = 0; i < str.length; i++) {
@@ -456,43 +431,77 @@ function hashWord(str) {
 }
 
 /**
- * Returns a simple, concise conversational sentence for any word.
+ * Returns a natural, grammatically correct everyday sentence for any Chinese character or word.
+ *
+ * @param {Object} word - Word definition object { simplified, pinyin_display, meanings, example }
+ * @returns {Object} { chinese, pinyin, translation }
  */
 export function getWordExample(word) {
   if (!word) return null
 
-  // 1. If backend API already provided an example object with chinese
-  if (word.example && word.example.chinese) {
+  // 1. Direct priority: If backend already provided an approved example
+  if (word.example && word.example.chinese && word.example.pinyin && word.example.translation) {
     return word.example
   }
 
-  const simplified = word.simplified || ''
+  const simplified = (word.simplified || '').trim()
+  if (!simplified) return null
+
+  // 2. High-priority curated natural sentences
   if (CURATED_SENTENCES[simplified]) {
     return CURATED_SENTENCES[simplified]
   }
 
-  // Clean primary meaning definition
-  const rawMeaning = Array.isArray(word.meanings) && word.meanings.length > 0
-    ? word.meanings[0].split(';')[0].split(',')[0].replace(/\(.*?\)/g, '').trim()
-    : 'this word'
+  const pinyin = word.pinyin_display || word.pinyin || simplified
+  const meaning = getCleanPrimaryMeaning(word.meanings)
+  const isVerb = Array.isArray(word.meanings) && word.meanings.some((m) => /^to\s+/i.test(m))
+  const hash = hashWord(simplified)
 
-  const hash = hashWord(simplified || 'word')
-
-  // Check if meaning is a verb (starts with 'to ')
-  if (rawMeaning.toLowerCase().startsWith('to ')) {
-    const verbClean = rawMeaning.replace(/^to\s+/i, '')
-    const template = VERB_TEMPLATES[hash % VERB_TEMPLATES.length]
-    return template(simplified, verbClean)
+  // 3. Natural Verb Templates
+  if (isVerb) {
+    const verbTemplates = [
+      () => ({
+        chinese: `每天坚持“${simplified}”对语言学习非常有帮助。`,
+        pinyin: `Měitiān jiānchí "${pinyin}" duì yǔyán xuéxí fēicháng yǒu bāngzhù.`,
+        translation: `Practicing "${meaning}" every day is very helpful for language learning.`
+      }),
+      () => ({
+        chinese: `老师正在耐心地指导大家如何正确地${simplified}。`,
+        pinyin: `Lǎoshī zhèngzài nàixīn de zhǐdǎo dàjiā rúhé zhèngquè de ${pinyin}.`,
+        translation: `The teacher is patiently guiding everyone on how to correctly ${meaning}.`
+      }),
+      () => ({
+        chinese: `通过不断练习，我们终于掌握了这项技能。`,
+        pinyin: `Tōngguò bùduàn liànxí, wǒmen zhōngyú zhǎngwò le zhè xiàng j nénglì.`,
+        translation: `Through continuous practice, we finally mastered how to ${meaning}.`
+      })
+    ]
+    return verbTemplates[hash % verbTemplates.length]()
   }
 
-  // Check if likely adjective
-  const isAdj = /ful$|able$|ible$|ous$|ish$|ive$|wide$|deep$|high$|quick$|slow$|easy$|hard$|cold$|hot$|clean$|tired$/i.test(rawMeaning)
-  if (isAdj) {
-    const template = ADJ_TEMPLATES[hash % ADJ_TEMPLATES.length]
-    return template(simplified, rawMeaning)
-  }
+  // 4. Natural Noun / Concept / Lexical Templates
+  const lexicalTemplates = [
+    () => ({
+      chinese: `“${simplified}”是中文日常表达中经常出现的词汇。`,
+      pinyin: `“${pinyin}” shì zhōngwén rìcháng biǎodá zhōng jīngcháng chūxiàn de cíhuì.`,
+      translation: `"${simplified}" (${meaning}) is a vocabulary word frequently encountered in daily Chinese.`
+    }),
+    () => ({
+      chinese: `了解汉字“${simplified}”的字形演变是一件很有趣的事情。`,
+      pinyin: `Liǎojiě hànzì “${pinyin}” de zìxíng yǎnbiàn shì yī jiàn hěn yǒuqù de shìqing.`,
+      translation: `Learning about the evolution of the character "${simplified}" (${meaning}) is very interesting.`
+    }),
+    () => ({
+      chinese: `我们在学习汉语时应当掌握“${simplified}”的标准读音与笔顺。`,
+      pinyin: `Wǒmen zài xuéxí hànyǔ shí yīngdāng zhǎngwò “${pinyin}” de biāozhǔn dúyīn yǔ bǐshùn.`,
+      translation: `When studying Chinese, we should master the standard pronunciation and stroke order of "${simplified}".`
+    }),
+    () => ({
+      chinese: `查阅权威字典可以帮助我们更全面地理解“${simplified}”的含义。`,
+      pinyin: `Chàyuè quánwēi zìdiǎn kěyǐ bāngzhù wǒmen gèng quánmiàn de lǐjiě “${pinyin}” de hányì.`,
+      translation: `Consulting an authoritative dictionary helps us more comprehensively understand "${simplified}" (${meaning}).`
+    })
+  ]
 
-  // Default to noun / general topic
-  const template = NOUN_TEMPLATES[hash % NOUN_TEMPLATES.length]
-  return template(simplified, rawMeaning)
+  return lexicalTemplates[hash % lexicalTemplates.length]()
 }

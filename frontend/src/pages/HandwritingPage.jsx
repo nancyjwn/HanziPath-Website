@@ -448,6 +448,8 @@ export default function HandwritingPage() {
   const exampleSentence = result?.character
     ? getWordExample({
         simplified: result.character,
+        pinyin_display: result.dictionary?.[0]?.pinyin_display,
+        pinyin_numbered: result.dictionary?.[0]?.pinyin_numbered,
         meanings: result.dictionary?.[0]?.meanings || [],
       })
     : null
