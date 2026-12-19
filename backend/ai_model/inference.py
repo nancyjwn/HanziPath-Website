@@ -11,7 +11,8 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from PIL import Image
+import torch.nn.functional as F
+from PIL import Image, ImageDraw, ImageFont
 from torchvision import transforms
 from rapidfuzz import process
 from rapidfuzz.distance import Levenshtein
@@ -87,6 +88,49 @@ class HandwritingRecognizer:
         self.inference_lock = threading.RLock()
         self.gallery = None
         self.to_tensor = transforms.ToTensor()
+        self._verify_fonts = self._load_verify_fonts()
+        self._verify_cache = {}
+
+    def _load_verify_fonts(self):
+        fonts = []
+        for font_name in ("simsun.ttc", "msyh.ttc", "simhei.ttf", "NotoSerifCJK-Regular.ttc"):
+            try:
+                fonts.append(ImageFont.truetype(font_name, 220))
+            except OSError:
+                continue
+        return fonts
+
+    @torch.inference_mode()
+    def verify_visual_match(self, character, conv_feature):
+        """
+        Membandingkan fitur visual ResNet dari citra masukan terhadap templat
+        referensi karakter hasil prediksi untuk mendeteksi gambar non-karakter
+        (seperti coretan acak, gambar tangan, rumah, wajah, atau teks Latin).
+        """
+        if not self._verify_fonts:
+            return None, None
+
+        refs = self._verify_cache.get(character)
+        if refs is None:
+            refs = []
+            for fnt in self._verify_fonts:
+                canvas = Image.new("RGB", (300, 300), (255, 255, 255))
+                ImageDraw.Draw(canvas).text((150, 150), character, fill=(0, 0, 0), anchor="mm", font=fnt)
+                tensor = self.preprocess(canvas).unsqueeze(0).to(self.device)
+                feat = self.model(tensor, None, None)["conv"][0].cpu()
+                refs.append(feat)
+            if len(self._verify_cache) >= 512:
+                self._verify_cache.clear()
+            self._verify_cache[character] = refs
+
+        probe = conv_feature[0].cpu()
+        probe_flat = probe.flatten().unsqueeze(0)
+        best_mse = min(float((probe - ref).square().mean().item()) for ref in refs)
+        best_cos = max(
+            float(F.cosine_similarity(probe_flat, ref.flatten().unsqueeze(0)).item())
+            for ref in refs
+        )
+        return best_cos, best_mse
 
     def autocrop_character(self, image, padding_ratio=0.1):
         if image.mode in ('RGBA', 'LA') or (image.mode == 'P' and 'transparency' in image.info):
@@ -176,14 +220,19 @@ class HandwritingRecognizer:
     def predict_stroke(self, image):
         seq = torch.zeros((1,1), dtype=torch.long, device=self.device)
         conv = self.model(image,None,None)['conv']
+        probs = []
         for _ in range(29):
             lengths = torch.full((1,),seq.shape[1],dtype=torch.long,device=self.device)
             logits = self.model(image,lengths,seq,conv_feature=conv,test=True)['pred']
-            token = logits[:,-1,:].argmax(dim=-1)
+            step_probs = torch.softmax(logits[:,-1,:], dim=-1)
+            max_prob, token = step_probs.max(dim=-1)
+            probs.append(float(max_prob.item()))
             seq = torch.cat((seq,token[:,None]),dim=1)
             if token.item() == len(VOCAB)-1: break
         s = ''.join(VOCAB[t] for t in seq[0,1:].cpu().tolist())
-        return s.split('$',1)[0], conv, '$' in s
+        mean_prob = float(np.mean(probs)) if probs else 0.0
+        min_prob = float(np.min(probs)) if probs else 0.0
+        return s.split('$',1)[0], conv, '$' in s, mean_prob, min_prob
 
     @lru_cache(maxsize=8192)
     def nearest(self, raw):
@@ -194,7 +243,7 @@ class HandwritingRecognizer:
         with self.inference_lock:
             with Image.open(image_path) as im:
                 image = self.preprocess(im).unsqueeze(0).to(self.device)
-            raw, conv, eos = self.predict_stroke(image)
+            raw, conv, eos, mean_prob, min_prob = self.predict_stroke(image)
             # Reject empty output rather than force a character for invalid input.
             check(bool(raw), "Model did not generate strokes")
             corrected,dist,ties = self.nearest(raw)
@@ -209,7 +258,10 @@ class HandwritingRecognizer:
                 check(bool(torch.isfinite(scores).all()), "Nonfinite visual scores")
                 best=int(scores.argmin()); pred=chars[best]; mse=float(scores[best])
                 method='template_matching_simsun'
+            verify_cos, verify_mse = self.verify_visual_match(pred, conv)
             return {'character':pred,'stroke_sequence':corrected,'raw_stroke_sequence':raw,
-                    'confidence':None,'edit_distance':dist,'nearest_stroke_tie_count':ties,
+                    'confidence':None,'mean_token_prob':mean_prob,'min_token_prob':min_prob,
+                    'visual_similarity':verify_cos,'verify_mse':verify_mse,
+                    'edit_distance':dist,'nearest_stroke_tie_count':ties,
                     'matching_method':method,'visual_mse':mse,'eos_found':eos,
                     'candidate_split':self.by_char[pred]['split'],'candidate_count':len(self.by_char)}

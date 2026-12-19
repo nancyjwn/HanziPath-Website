@@ -4,6 +4,7 @@ import threading
 from pathlib import Path
 from io import BytesIO
 
+import numpy as np
 from flask import Blueprint, request, jsonify, current_app
 from PIL import Image, UnidentifiedImageError
 from sqlalchemy.exc import SQLAlchemyError
@@ -119,6 +120,149 @@ def validate_image(image_bytes):
 
 
 # =========================================================
+# HELPER: VALIDASI KELAYAKAN CITRA KARAKTER MANDARIN
+# =========================================================
+
+def validate_character_content(image_bytes):
+    """
+    Menyaring citra non-karakter sebelum inferensi model (seperti tangkapan layar
+    tabel/dokumen teks panjang, foto berwarna/pemandangan, gambar kosong, atau
+    blok padat/noise) agar model tidak memaksakan prediksi karakter yang salah.
+    """
+    try:
+        with Image.open(BytesIO(image_bytes)) as raw_im:
+            if raw_im.mode in ("RGBA", "LA") or (
+                raw_im.mode == "P" and "transparency" in raw_im.info
+            ):
+                bg = Image.new("RGB", raw_im.size, (255, 255, 255))
+                if raw_im.mode == "P":
+                    raw_im = raw_im.convert("RGBA")
+                bg.paste(raw_im, mask=raw_im.split()[-1])
+                rgb = bg
+            else:
+                rgb = raw_im.convert("RGB")
+
+            # Analisis warna dan latar pada resolusi standar agar cepat dan konsisten
+            preview = rgb.copy()
+            preview.thumbnail((320, 320), Image.Resampling.BILINEAR)
+            arr = np.array(preview)
+            gray = np.array(preview.convert("L"))
+
+            min_val, max_val = int(gray.min()), int(gray.max())
+            if max_val - min_val < 30:
+                return (
+                    "Gambar tidak valid atau kosong. "
+                    "Pastikan gambar memuat goresan karakter Mandarin yang jelas."
+                )
+
+            # 1. Cek foto berwarna kompleks / ilustrasi (tinta tunggal tetap lolos)
+            max_c = arr.max(axis=2).astype(np.float32)
+            min_c = arr.min(axis=2).astype(np.float32)
+            color_ratio = float(((max_c - min_c) > 40).mean())
+            if color_ratio > 0.14:
+                return (
+                    "Gambar tidak valid. Unggah gambar tulisan tangan satu karakter "
+                    "Mandarin dengan latar polos (bukan foto atau gambar berwarna kompleks)."
+                )
+
+            # 2. Cek keseragaman latar tepi (menolak foto pemandangan/tekstur rumit)
+            border = np.concatenate([gray[0, :], gray[-1, :], gray[:, 0], gray[:, -1]])
+            bg_std = float(np.std(border))
+            if bg_std > 28.0:
+                return (
+                    "Gambar tidak valid. Latar belakang gambar terlalu kompleks; "
+                    "gunakan latar polos yang kontras dengan tulisan tangan."
+                )
+
+            # 3. Deteksi area tinta (bounding box) lalu analisis komponen pada skala 128x128
+            thresh = min(240, int(min_val + (max_val - min_val) * 0.7))
+            ys, xs = np.where(gray < thresh)
+            if len(ys) < 12:
+                return (
+                    "Gambar tidak valid atau goresan terlalu sedikit. "
+                    "Gambarlah satu karakter Mandarin secara utuh."
+                )
+
+            ymin, ymax = int(ys.min()), int(ys.max())
+            xmin, xmax = int(xs.min()), int(xs.max())
+            w = xmax - xmin + 1
+            h = ymax - ymin + 1
+            size = max(w, h)
+            pad = max(4, int(size * 0.1))
+            cx, cy = (xmin + xmax) // 2, (ymin + ymax) // 2
+            half = (size // 2) + pad
+            x0, y0 = max(0, cx - half), max(0, cy - half)
+            x1, y1 = min(preview.width, cx + half), min(preview.height, cy + half)
+
+            cropped = preview.crop((x0, y0, x1, y1))
+            sq_size = max(cropped.width, cropped.height)
+            corners = [
+                preview.getpixel((0, 0)),
+                preview.getpixel((preview.width - 1, 0)),
+                preview.getpixel((0, preview.height - 1)),
+                preview.getpixel((preview.width - 1, preview.height - 1)),
+            ]
+            bg_color = tuple(int(np.mean([c[i] for c in corners])) for i in range(3))
+            square_im = Image.new("RGB", (sq_size, sq_size), bg_color)
+            square_im.paste(
+                cropped,
+                ((sq_size - cropped.width) // 2, (sq_size - cropped.height) // 2),
+            )
+
+            g128 = np.array(square_im.convert("L").resize((128, 128), Image.Resampling.BILINEAR))
+            c_min, c_max = int(g128.min()), int(g128.max())
+            if c_max - c_min < 25:
+                return "Gambar tidak valid atau kontras tulisan terlalu rendah."
+
+            t128 = min(240, int(c_min + (c_max - c_min) * 0.65))
+            b128 = g128 < t128
+            ink_ratio = float(b128.mean())
+
+            if ink_ratio < 0.008 or ink_ratio > 0.50:
+                return (
+                    "Gambar tidak valid. Pola gambar tidak sesuai dengan struktur "
+                    "goresan karakter Mandarin."
+                )
+
+            # Hitung komponen terhubung (menolak tabel, dokumen teks, atau ilustrasi ramai)
+            visited = np.zeros_like(b128, dtype=bool)
+            comps = 0
+            small_comps = 0
+            for y in range(128):
+                for x in range(128):
+                    if b128[y, x] and not visited[y, x]:
+                        comps += 1
+                        stack = [(y, x)]
+                        visited[y, x] = True
+                        area = 0
+                        while stack:
+                            cy_p, cx_p = stack.pop()
+                            area += 1
+                            for ny in (cy_p - 1, cy_p, cy_p + 1):
+                                for nx in (cx_p - 1, cx_p, cx_p + 1):
+                                    if (
+                                        0 <= ny < 128
+                                        and 0 <= nx < 128
+                                        and b128[ny, nx]
+                                        and not visited[ny, nx]
+                                    ):
+                                        visited[ny, nx] = True
+                                        stack.append((ny, nx))
+                        if area < 25:
+                            small_comps += 1
+                        if comps > 20 or small_comps >= 10:
+                            return (
+                                "Gambar tidak valid. Terdeteksi terlalu banyak objek, "
+                                "teks, atau garis tabel. Pastikan gambar hanya memuat "
+                                "satu karakter Mandarin."
+                            )
+
+        return None
+    except Exception:
+        return "Gambar tidak dapat diproses. Pastikan file berupa gambar karakter Mandarin yang valid."
+
+
+# =========================================================
 # HELPER: MENCARI DATA KAMUS
 # =========================================================
 
@@ -218,6 +362,19 @@ def recognize_handwriting():
         )
 
     # -----------------------------------------------------
+    # 3B. VALIDASI KELAYAKAN CITRA KARAKTER MANDARIN
+    # -----------------------------------------------------
+
+    content_error = validate_character_content(image_bytes)
+
+    if content_error:
+
+        return error_response(
+            content_error,
+            422
+        )
+
+    # -----------------------------------------------------
     # 4. SIMPAN GAMBAR SEMENTARA
     # -----------------------------------------------------
 
@@ -288,6 +445,39 @@ def recognize_handwriting():
             return error_response(
                 "Hasil urutan goresan mentah tidak valid.",
                 500
+            )
+
+        # -------------------------------------------------
+        # 5B. VALIDASI KEPERCAYAAN PREDIKSI MODEL (OOD GATE)
+        # -------------------------------------------------
+
+        eos_found = prediction.get("eos_found", True)
+        edit_distance = prediction.get("edit_distance")
+        mean_token_prob = prediction.get("mean_token_prob")
+        min_token_prob = prediction.get("min_token_prob")
+        visual_similarity = prediction.get("visual_similarity")
+        verify_mse = prediction.get("verify_mse")
+
+        is_low_confidence = (
+            (eos_found is False)
+            or (isinstance(mean_token_prob, (int, float)) and mean_token_prob < 0.88)
+            or (
+                isinstance(edit_distance, int)
+                and edit_distance >= 2
+                and isinstance(min_token_prob, (int, float))
+                and min_token_prob < 0.65
+            )
+            or (isinstance(edit_distance, int) and edit_distance >= 4)
+            or (isinstance(visual_similarity, (int, float)) and visual_similarity < 0.74)
+            or (isinstance(verify_mse, (int, float)) and verify_mse > 0.25)
+        )
+
+        if is_low_confidence:
+
+            return error_response(
+                "Gambar tidak valid atau bukan karakter Mandarin yang dapat dikenali. "
+                "Pastikan gambar hanya memuat satu karakter Mandarin yang jelas.",
+                422
             )
 
         # -------------------------------------------------

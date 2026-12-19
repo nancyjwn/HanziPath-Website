@@ -411,9 +411,11 @@ export default function HandwritingPage() {
       if (res.data?.status === 'success') {
         setResult(res.data.data)
       } else {
+        setResult(null)
         setError(res.data?.message || 'Character could not be recognized.')
       }
     } catch (err) {
+      setResult(null)
       if (!err.response) {
         const host = (typeof window !== 'undefined' && window.location?.hostname) || 'localhost'
         setError(`Cannot connect to backend server. Please make sure the Flask backend is running on http://${host}:5000.`)
